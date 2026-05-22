@@ -22,7 +22,7 @@
           },
           "mark": {
             "type": "geoshape",
-            "fill": "#9b2525",
+            "fill": "#cdcdcd",
             "stroke": "white",
             "strokeWidth": 1
           }
