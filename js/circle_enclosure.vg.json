@@ -1,0 +1,376 @@
+{
+  "$schema": "https://vega.github.io/schema/vega/v6.json",
+  "description": "Circle packing layout – color legend right-aligned, symbols shrunk, size legend baseline-aligned.",
+  "width": 550,
+  "height": 500,
+  "padding": 5,
+  "autosize": {
+    "type": "fit",
+    "contains": "padding",
+    "resize": true
+  },
+
+  "data": [
+    {
+      "name": "tree",
+      "url": "data/circle_enclosure.csv",
+      "format": {"type": "csv"},
+      "transform": [
+        {
+          "type": "stratify",
+          "key": "id",
+          "parentKey": "parent"
+        },
+        {
+          "type": "pack",
+          "field": "counts",
+          "sort": {"field": "counts"},
+          "size": [{"signal": "width"}, {"signal": "height"}]
+        }
+      ]
+    },
+    {
+      "name": "filtered-species",
+      "source": "tree",
+      "transform": [
+        {
+          "type": "filter",
+          "expr": "!datum.children && datum.r >= 15"
+        },
+        {
+          "type": "window",
+          "ops": ["row_number"],
+          "as": ["sequence_id"]
+        }
+      ]
+    }
+  ],
+
+  "scales": [
+    {
+      "name": "color",
+      "type": "ordinal",
+      "domain": ["Class", "Order", "Family", "Genus", "Species"],
+      "range": {"scheme": "observable10"}
+    }
+  ],
+
+  "marks": [
+    {
+      "name": "circles",
+      "type": "symbol",
+      "from": {"data": "tree"},
+      "sort": {"field": "datum.r", "order": "descending"},
+      "encode": {
+        "enter": {
+          "shape": {"value": "circle"},
+          "fill": {"scale": "color", "field": "type"}
+        },
+        "update": {
+          "x": {"field": "x"},
+          "y": {"field": "y"},
+          "size": {"signal": "4 * datum.r * datum.r"},
+          "fillOpacity": {"signal": "datum.children ? 0.9 : 0.85"},
+          "stroke": {"value": "white"},
+          "strokeWidth": {"value": 0.5},
+          "tooltip": {
+            "signal": "{'Taxa': datum.type, 'Name': datum.name, 'Observations': format(datum.counts, ',')}"
+          }
+        },
+        "hover": {
+          "stroke": {"value": "black"},
+          "strokeWidth": {"value": 2}
+        }
+      }
+    },
+    {
+      "type": "path",
+      "from": {"data": "filtered-species"},
+      "interactive": false,
+      "encode": {
+        "update": {
+          "stroke": {"value": "#888888"},
+          "strokeWidth": {"value": 0.8},
+          "path": {
+            "signal": "datum.sequence_id % 3 === 0 ? 'M' + (datum.x - datum.r) + ',' + datum.y + 'L' + (datum.x - datum.r - 10) + ',' + datum.y : datum.sequence_id % 3 === 1 ? 'M' + (datum.x + datum.r) + ',' + datum.y + 'L' + (datum.x + datum.r + 10) + ',' + datum.y : 'M' + datum.x + ',' + (datum.y - datum.r) + 'L' + datum.x + ',' + (datum.y - datum.r - 10)"
+          }
+        }
+      }
+    },
+    {
+      "type": "text",
+      "from": {"data": "filtered-species"},
+      "interactive": false,
+      "encode": {
+        "enter": {
+          "fill": {"value": "#222222"},
+          "fontWeight": {"value": "bold"}
+        },
+        "update": {
+          "x": {
+            "signal": "datum.sequence_id % 3 === 0 ? datum.x - datum.r - 14 : datum.sequence_id % 3 === 1 ? datum.x + datum.r + 14 : datum.x"
+          },
+          "y": {
+            "signal": "datum.sequence_id % 3 === 2 ? datum.y - datum.r - 14 : datum.y"
+          },
+          "text": {"field": "name"},
+          "fontSize": {"value": 7},
+          "align": {
+            "signal": "datum.sequence_id % 3 === 0 ? 'right' : datum.sequence_id % 3 === 1 ? 'left' : 'center'"
+          },
+          "baseline": {
+            "signal": "datum.sequence_id % 3 === 2 ? 'bottom' : 'middle'"
+          }
+        }
+      }
+    },
+
+    {
+      "type": "group",
+      "name": "color-legend",
+      "encode": {
+        "update": {
+          "x": {"signal": "width - 50"},
+          "y": {"value": -30}
+        }
+      },
+      "marks": [
+        {
+          "type": "text",
+          "encode": {
+            "update": {
+              "x": {"value": -3},
+              "y": {"value": 5},
+              "text": {"value": "Taxonomic level"},
+              "fontSize": {"value": 10},
+              "fill": {"value": "#000"},
+              "fontWeight": {"value": "bold"}
+            }
+          }
+        },
+        {
+          "type": "symbol",
+          "encode": {
+            "update": {
+              "x": {"value": 0},
+              "y": {"value": 14},
+              "size": {"value": 30},
+              "fill": {"value": "#1f77b4"},
+              "stroke": {"value": null}
+            }
+          }
+        },
+        {
+          "type": "text",
+          "encode": {
+            "update": {
+              "x": {"value": 8},
+              "y": {"value": 15},
+              "text": {"value": "Class"},
+              "fontSize": {"value": 8},
+              "fill": {"value": "#000"},
+              "baseline": {"value": "middle"}
+            }
+          }
+        },
+        {
+          "type": "symbol",
+          "encode": {
+            "update": {
+              "x": {"value": 0},
+              "y": {"value": 24},
+              "size": {"value": 30},
+              "fill": {"value": "#E6B442"},
+              "stroke": {"value": null}
+            }
+          }
+        },
+        {
+          "type": "text",
+          "encode": {
+            "update": {
+              "x": {"value": 8},
+              "y": {"value": 25},
+              "text": {"value": "Order"},
+              "fontSize": {"value": 8},
+              "fill": {"value": "#000"},
+              "baseline": {"value": "middle"}
+            }
+          }
+        },
+        {
+          "type": "symbol",
+          "encode": {
+            "update": {
+              "x": {"value": 0},
+              "y": {"value": 34},
+              "size": {"value": 30},
+              "fill": {"value": "#EE7B64"},
+              "stroke": {"value": null}
+            }
+          }
+        },
+        {
+          "type": "text",
+          "encode": {
+            "update": {
+              "x": {"value": 8},
+              "y": {"value": 35},
+              "text": {"value": "Famly"},
+              "fontSize": {"value": 8},
+              "fill": {"value": "#000"},
+              "baseline": {"value": "middle"}
+            }
+          }
+        },
+        {
+          "type": "symbol",
+          "encode": {
+            "update": {
+              "x": {"value": 0},
+              "y": {"value": 44},
+              "size": {"value": 30},
+              "fill": {"value": "#82C3B1"},
+              "stroke": {"value": null}
+            }
+          }
+        },
+        {
+          "type": "text",
+          "encode": {
+            "update": {
+              "x": {"value": 8},
+              "y": {"value": 45},
+              "text": {"value": "Genus"},
+              "fontSize": {"value": 8},
+              "fill": {"value": "#000"},
+              "baseline": {"value": "middle"}
+            }
+          }
+        },
+        {
+          "type": "symbol",
+          "encode": {
+            "update": {
+              "x": {"value": 0},
+              "y": {"value": 54},
+              "size": {"value": 30},
+              "fill": {"value": "#5CA75B"},
+              "stroke": {"value": null}
+            }
+          }
+        },
+        {
+          "type": "text",
+          "encode": {
+            "update": {
+              "x": {"value": 8},
+              "y": {"value": 55},
+              "text": {"value": "Species"},
+              "fontSize": {"value": 8},
+              "fill": {"value": "#000"},
+              "baseline": {"value": "middle"}
+            }
+          }
+        }
+      ]
+    },
+
+    {
+      "type": "group",
+      "name": "size-legend",
+      "encode": {
+        "update": {
+          "x": {"signal": "width - 30"},
+          "y": {"value": 10}
+        }
+      },
+      "marks": [
+        {
+          "type": "symbol",
+          "encode": {
+            "update": {
+              "x": {"value": 70},
+              "y": {"value": 0},
+              "size": {"signal": "4 * 28 * 28"},
+              "fill": {"value": "#9aaebf"},
+              "stroke": {"value": "white"},
+              "strokeWidth": {"value": 0.5}
+            }
+          }
+        },
+        {
+          "type": "text",
+          "encode": {
+            "update": {
+              "x": {"value": 90},
+              "y": {"value": 0},
+              "text": {"value": "~70,000"},
+              "fontSize": {"value": 7},
+              "fill": {"value": "#333"},
+              "baseline": {"value": "middle"},
+              "align": {"value": "left"},
+              "fontWeight": {"value": "bold"}
+            }
+          }
+        },
+        {
+          "type": "symbol",
+          "encode": {
+            "update": {
+              "x": {"value": 70},
+              "y": {"value": 10},
+              "size": {"signal": "4 * 18 * 18"},
+              "fill": {"value": "#9aaebf"},
+              "stroke": {"value": "white"},
+              "strokeWidth": {"value": 0.5}
+            }
+          }
+        },
+        {
+          "type": "text",
+          "encode": {
+            "update": {
+              "x": {"value": 90},
+              "y": {"value": 10},
+              "text": {"value": "~45,000"},
+              "fontSize": {"value": 7},
+              "fill": {"value": "#333"},
+              "baseline": {"value": "middle"},
+              "align": {"value": "left"},
+              "fontWeight": {"value": "bold"}
+            }
+          }
+        },
+        {
+          "type": "symbol",
+          "encode": {
+            "update": {
+              "x": {"value": 70},
+              "y": {"value": 15},
+              "size": {"signal": "4 * 8 * 8"},
+              "fill": {"value": "#9aaebf"},
+              "stroke": {"value": "white"},
+              "strokeWidth": {"value": 0.5}
+            }
+          }
+        },
+        {
+          "type": "text",
+          "encode": {
+            "update": {
+              "x": {"value": 90},
+              "y": {"value": 20},
+              "text": {"value": "~6,000"},
+              "fontSize": {"value": 7},
+              "fill": {"value": "#333"},
+              "baseline": {"value": "middle"},
+              "align": {"value": "left"},
+              "fontWeight": {"value": "bold"}
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

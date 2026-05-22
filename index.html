@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Visualisation Dashboard — Victorian Birds</title>
+
+  <!-- Pure.css Framework -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/purecss@3.0.0/build/pure-min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/purecss@3.0.0/build/grids-responsive-min.css">
+
+  <!-- Vega stack -->
+  <script src="https://cdn.jsdelivr.net/npm/vega@6.2.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-lite@6.4.3"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-embed@7.1.0"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #f0f2f5;
+      color: #1e2a3a;
+      font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    /* EXPANDED CONTAINER — full width with generous margins */
+    .container {
+      max-width: 1600px;
+      width: 95%;
+      margin: 0 auto;
+      padding: 1.5rem 1rem;
+    }
+
+    @media (min-width: 1400px) {
+      .container {
+        width: 92%;
+        max-width: 1800px;
+        padding: 2rem 1.5rem;
+      }
+    }
+
+    .header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .header h1 {
+      font-size: 2.5rem;
+      margin-bottom: 0.25rem;
+      letter-spacing: -0.5px;
+      text-align: center;
+      color: #0f2b3d;
+    }
+
+    .header h2 {
+      font-weight: 400;
+      text-align: center;
+      color: #2c5a6e;
+      margin-top: 0;
+    }
+
+    /* FLEX ROW — fully expanded side‑by‑side */
+    .flex-row {
+      display: flex;
+      gap: 1.8rem;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      margin-top: 0.5rem;
+    }
+
+    .chart-col {
+      flex: 1;
+      min-width: 0;   /* critical for Vega to respect container width */
+    }
+
+    /* card style for each chart block */
+    .chart-section {
+      background: white;
+      border-radius: 20px;
+      padding: 1.25rem 1.5rem 1.8rem 1.5rem;
+      transition: box-shadow 0.2s;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chart-section:hover {
+      box-shadow: 0 12px 28px rgba(0,0,0,0.08);
+    }
+
+    .chart-container {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 460px;
+    }
+
+    /* force Vega charts to take full width of their container */
+    .vega-embed {
+      width: 100% !important;
+      display: flex;
+      justify-content: center;
+    }
+
+    .vega-embed svg, 
+    .vega-embed canvas {
+      width: 100%;
+      height: auto;
+    }
+
+    /* specific chart wrappers ensure full expansion */
+    #symbol_map,
+    #dendrogram_chart,
+    #circle_enclosure {
+      width: 100%;
+      min-height: 500px;
+    }
+
+    #symbol_map {
+      min-height: 520px;
+    }
+
+    .chart-section p {
+      margin-top: 1rem;
+      margin-bottom: 0;
+      font-size: 0.9rem;
+      padding: 0.6rem 1rem;
+      border-radius: 16px;
+      background: none;
+      line-height: 1.4;
+    }
+
+    /* ===== TITLE STYLES — ALL CENTRE ALIGNED ===== */
+    .chart-section h3 {
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: #1f5e7a;
+      text-align: center;
+      margin: 0 0 0.85rem 0;
+      padding-bottom: 0.2rem;
+      letter-spacing: -0.2px;
+      display: inline-block;
+      width: 100%;
+    }
+
+    /* BIG SECTION DIVIDER TITLE — separating map from the two charts */
+    .section-divider {
+      margin: 3rem 0 2rem 0;
+      text-align: center;
+      position: relative;
+    }
+
+    .section-divider h2 {
+      font-size: 2.2rem;
+      font-weight: 600;
+      color: #0f2b3d;
+      background: linear-gradient(135deg, #1f5e7a,#1f5e7a);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      letter-spacing: -0.3px;
+      margin: 0;
+      display: inline-block;
+      padding: 0 1.5rem;
+      position: relative;
+    }
+
+    .section-divider::before,
+    .section-divider::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: 25%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #bdd4e0, transparent);
+    }
+
+    .section-divider::before {
+      left: 0;
+      transform: translateY(-50%);
+    }
+
+    .section-divider::after {
+      right: 0;
+      transform: translateY(-50%);
+    }
+
+    /* decorative lines at sides on larger screens */
+    @media (min-width: 768px) {
+      .section-divider::before,
+      .section-divider::after {
+        width: 30%;
+      }
+    }
+    @media (min-width: 1200px) {
+      .section-divider::before,
+      .section-divider::after {
+        width: 35%;
+      }
+    }
+
+    .section-divider .sub {
+      display: block;
+      font-size: 1rem;
+      font-weight: 400;
+      color: #4a6f7c;
+      margin-top: 0.5rem;
+      background: none;
+      -webkit-background-clip: unset;
+      background-clip: unset;
+      color: #4a6f7c;
+    }
+
+    /* responsive adjustments */
+    @media (max-width: 1000px) {
+      .flex-row {
+        flex-wrap: wrap;
+        gap: 1.5rem;
+      }
+      .chart-col {
+        flex: 1 1 100%;
+      }
+      .container {
+        width: 96%;
+      }
+      .section-divider h2 {
+        font-size: 1.8rem;
+      }
+      .section-divider::before,
+      .section-divider::after {
+        width: 20%;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .chart-container {
+        min-height: 380px;
+      }
+      #symbol_map {
+        min-height: 420px;
+      }
+      .chart-section {
+        padding: 1rem;
+      }
+      .chart-section h3 {
+        font-size: 1.2rem;
+        margin-bottom: 0.7rem;
+      }
+      .section-divider {
+        margin: 2rem 0 1.5rem 0;
+      }
+      .section-divider h2 {
+        font-size: 1.6rem;
+      }
+      .section-divider::before,
+      .section-divider::after {
+        width: 15%;
+      }
+    }
+
+    img.header-img {
+      max-width: 400px;
+      width: 100%;
+      height: auto;
+      margin-top: 0.75rem;
+      border-radius: 24px;
+    }
+
+    .chart-section p strong {
+      color: #1f5e7a;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- HEADER SECTION (already centred) -->
+  <div class="header">
+    <h1>Victorian Birds</h1>
+    <h2>An Exploration</h2>
+    <img src="data/bird_cutout.png" alt="Victorian Bird Habitat" class="header-img">
+  </div>
+
+  <div class="section-divider">
+    <h2>Most Common Bird Sightings around Victoria</h2>
+    <h3 class="sub">Where to flock to find the flocks</h3>
+  </div>
+
+
+  <!-- ==================== SECTION 1: MAP ==================== -->
+  <div class="chart-section">
+    <h3>Bird Sightings Across Victoria</h3>
+    <div class="chart-container">
+      <div id="symbol_map"></div>
+    </div>
+    <p>As is visible from the above dot map, birds are observed right across the entire state of Victoria.</p>
+    <p>As may be expected however, there appears to be a greater number of sightings around town and city centers, with Melbourne, Geelong, and Ballarat in particular hosting a large number of small (1-50) bird observation, likely reflecting the sightings of amateur ornithologists and birdwatchers. Larger observations, upwards of 500 observations, while still clustered around Melbourne and Geelong, appear more evenly distributed, with other clusters around Lakes Entrance and around the Murray river at the New South Wales border. These may reflect the efforts of more sophisticated ornithological studies, measuring the populations of less commonly observed birds. So for rare finds, Lakes Entrance and the Murray may be your best bet.
+      </p>
+  </div>
+
+  <!-- ========= BIG TITLE SEPARATOR: splits map from the two charts below ========= -->
+  <div class="section-divider">
+    <h2>What are our birds, and how are they related?</h2>
+    <span class="sub"> Birds of a Feather...</span>
+  </div>
+
+  <!-- ==================== SECTION 2: TWO CHARTS SIDE-BY-SIDE ==================== -->
+  <div class="flex-row">
+
+    <!-- LEFT: DENDROGRAM (centred title inside card) -->
+    <div class="chart-col">
+      <div class="chart-section">
+        <h3>Taxonomic Radial Dendrogram</h3>
+        <div class="chart-container">
+          <div id="dendrogram_chart"></div>
+        </div>
+        <p>As mentioned prior, Victoria, and Australia more generally contains a vast array of birds, many of which are endemic either to Australasia more generally or to Australia itself.</p>
+        <p>To obtain an impression of the origins of our many birds, a circular dendrogram of our most common thirty genuses may be used. For those who rarely birdwatch, some findings here may be very surprising, for example that magpies and magpie larks not only are distinct species, but do not even share the same taxonomic order. More experienced birdwatchers might still be surprised however by that Corellas and Galahs belong to different species, and that Welcome Swallows and Tree and Fairy Martins are of different genuses.</p>
+      </div>
+    </div>
+
+    <!-- RIGHT: CIRCLE PACKING (centred title inside card) -->
+    <div class="chart-col">
+      <div class="chart-section">
+        <h3>Circle Enclosure Diagram</h3>
+        <div class="chart-container">
+          <div id="circle_enclosure"></div>
+        </div>
+        <p>From the circle enclosure diagram, it is clear that passeriformes are the largest order of birds in Victoria, dwarfing the second and third most common (Psittaciformes, and Anseriformes). This is sensible as in general, the order comprises 60% of all birds and include a large diversity of species, ranging from Red Wattlebirds and magpies to smaller birds like willie wagtails and superb fairywrens. Depending on one’s geography, it may be surprising to find that Red Wattlebirds are twice as common as noisy miners, as noisy miners dominate much of eastern victoria, where Red Wattlebrds are much more uncommon. It may equally shocking to find that Eastern and Crimson rosellas are just as popular as red wattlebirds. This may be a result of a bias in the bird sightings, however, as more common birds are less likely to be reported.</p>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+  // embed all visualizations with full responsiveness
+  vegaEmbed('#symbol_map',
+    "js/victorian_map.vg.json",
+    { actions: false, renderer: "svg" }
+  ).catch(console.error);
+
+  vegaEmbed('#dendrogram_chart',
+    "js/dendrogram.vg.json",
+    { actions: false, renderer: "svg" }
+  ).catch(console.error);
+
+  vegaEmbed('#circle_enclosure',
+    "js/circle_enclosure.vg.json",
+    { actions: false, renderer: "svg" }
+  ).catch(console.error);
+</script>
+
+</body>
+</html>
